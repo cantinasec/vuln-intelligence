@@ -1,0 +1,30 @@
+{
+  "name": "cantina-intel",
+  "version": "0.1.0",
+  "description": "Vulnerability intelligence for your dependencies: check a project against Cantina Intel's security advisories",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "cantina-intel": "dist/bin.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc",
+    "test": "node --test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cantinasec/vuln-intelligence.git"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "typescript": "^7.0.2"
+  }
+}

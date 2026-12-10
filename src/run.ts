@@ -18,7 +18,7 @@ import { findLockfiles } from "./lockfiles.ts";
 import { advisory, packagePage } from "./lookup.ts";
 import {
   advisoryHint,
-  atLeast,
+  counts,
   renderProject,
   renderVersion,
 } from "./report.ts";
@@ -211,10 +211,11 @@ async function check(
   return exitCode(answer.affected, min);
 }
 
-function exitCode(affected: { severity: Severity }[], min: Severity): number {
-  return affected.some(({ severity }) => atLeast(severity, min))
-    ? AFFECTED
-    : CLEAN;
+function exitCode(
+  affected: { severity: Severity; status: string }[],
+  min: Severity,
+): number {
+  return affected.some((advisory) => counts(advisory, min)) ? AFFECTED : CLEAN;
 }
 
 function parse(argv: string[]) {

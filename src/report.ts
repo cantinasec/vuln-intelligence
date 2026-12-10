@@ -13,9 +13,20 @@ const NOT_SAFE_ONE = "That does not mean it is safe.";
 const SEVERITY_WIDTH = 8;
 const STATUS_WIDTH = 20;
 
-/** Whether an advisory counts under a threshold. Unknown severity always does. */
-export function atLeast(severity: Severity, min: Severity): boolean {
+// The statuses to act on first, most urgent first, as the server names them.
+const MALWARE = "malware";
+const URGENT_STATUSES = [MALWARE, "exploited"];
+
+/**
+ * Whether an advisory counts under a threshold. Unknown severity always
+ * does, and so does a malicious package: it is removed, however it is rated.
+ */
+export function counts(
+  { severity, status }: Pick<Advisory, "severity" | "status">,
+  min: Severity,
+): boolean {
   return (
+    status === MALWARE ||
     severity === "unknown" ||
     SEVERITIES.indexOf(severity) <= SEVERITIES.indexOf(min)
   );
@@ -34,7 +45,7 @@ export function renderProject(
   isKnown: IsKnown,
 ): string {
   const fresh = check.affected.filter((hit) => !isKnown(hit));
-  const shown = fresh.filter(({ severity }) => atLeast(severity, min));
+  const shown = fresh.filter((hit) => counts(hit, min));
   const packages = groupByPackage(shown);
   const checked = Object.values(check.checked).reduce((a, b) => a + b, 0);
   const lines = [
@@ -83,16 +94,15 @@ export function renderProject(
 
 /**
  * The order a person should act in, as the server orders a lockfile's
- * findings: exploited first, then the most severe, then the highest EPSS
- * score (an advisory without one last).
+ * findings: malicious packages first, then exploited, then the most severe,
+ * then the highest EPSS score (an advisory without one last).
  */
 export function byUrgency(
   a: Pick<Advisory, "status" | "severity" | "epss">,
   b: Pick<Advisory, "status" | "severity" | "epss">,
 ): number {
-  const exploited =
-    Number(b.status === "exploited") - Number(a.status === "exploited");
-  if (exploited !== 0) return exploited;
+  const status = statusRank(a.status) - statusRank(b.status);
+  if (status !== 0) return status;
   const severity =
     SEVERITIES.indexOf(a.severity) - SEVERITIES.indexOf(b.severity);
   if (severity !== 0) return severity;
@@ -112,7 +122,7 @@ export function renderVersion(
   namedAnywhere: boolean | null = null,
 ): string {
   const shown = check.affected
-    .filter(({ severity }) => atLeast(severity, min))
+    .filter((advisory) => counts(advisory, min))
     .sort(byUrgency);
   const lines = [packageTitle(check)];
   for (const advisory of shown) {
@@ -144,6 +154,12 @@ export function renderVersion(
 /** Where to read any advisory a report names. */
 export function advisoryHint(origin: string): string {
   return `Read an advisory at ${origin}/advisories/<id>.md`;
+}
+
+/** Where a status stands among the urgent ones; every other status after them. */
+function statusRank(status: string): number {
+  const rank = URGENT_STATUSES.indexOf(status);
+  return rank === -1 ? URGENT_STATUSES.length : rank;
 }
 
 function groupByPackage<T extends Parameters<typeof packageTitle>[0]>(

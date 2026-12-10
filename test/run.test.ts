@@ -202,6 +202,27 @@ test("an advisory of unknown severity passes every threshold", async () => {
   assert.equal(code, 1);
 });
 
+test("a malicious package passes every threshold, however it is rated", async () => {
+  const dir = await project({ "package-lock.json": LOCKFILE });
+  const malware = {
+    ...lodash,
+    advisory: "GHSA-58g2-rgrr-6q9r",
+    severity: "high",
+    status: "malware",
+    fixVersions: [],
+    advice: "GitHub lists this package as malware. Do not install it.",
+  };
+
+  const { code, out } = await cli(
+    ["scan", dir, "--min-severity", "critical"],
+    { body: projectCheck([malware, lodash]) },
+  );
+
+  assert.equal(code, 1);
+  assert.match(out, /high\s+GHSA-58g2-rgrr-6q9r\s+malware\s+GitHub lists/);
+  assert.match(out, /1 advisory below critical is not shown/);
+});
+
 test("scan reports what the server could not judge", async () => {
   const dir = await project({ "package-lock.json": LOCKFILE });
 
@@ -284,7 +305,7 @@ test("check exits 0 for a version no advisory affects", async () => {
   assert.match(out, /No advisory known to Cantina Intel affects it/);
 });
 
-test("check lists the most urgent advisory first: exploited, then severe, then likely", async () => {
+test("check lists the most urgent advisory first: malicious, exploited, then severe, then likely", async () => {
   const advisory = (id: string, severity: string, status: string, epss: number | null) => ({
     ...lodash,
     advisory: id,
@@ -302,6 +323,7 @@ test("check lists the most urgent advisory first: exploited, then severe, then l
         advisory("GHSA-low", "low", "reviewed", 0.9),
         advisory("GHSA-high-unlikely", "high", "reviewed", 0.01),
         advisory("GHSA-medium-exploited", "medium", "exploited", null),
+        advisory("GHSA-low-malware", "low", "malware", null),
         advisory("GHSA-high-likely", "high", "reviewed", 0.3),
         advisory("GHSA-high-unscored", "high", "maintainer-published", null),
         advisory("GHSA-critical", "critical", "reviewed", 0.02),
@@ -312,6 +334,7 @@ test("check lists the most urgent advisory first: exploited, then severe, then l
 
   const order = [...out.matchAll(/GHSA-[a-z-]+/g)].map(([id]) => id);
   assert.deepEqual(order, [
+    "GHSA-low-malware",
     "GHSA-medium-exploited",
     "GHSA-critical",
     "GHSA-high-likely",

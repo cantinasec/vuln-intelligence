@@ -2,7 +2,7 @@
 
 Vulnerability intelligence for your dependencies, from a terminal or a CI job: check a project against [Cantina Intel](https://intel.cantina.security)'s security advisories. No account, no key, no LLM.
 
-Cantina Intel carries advisories from the day their maintainers publish them, before GitHub reviews them, so it warns about packages Dependabot is still silent on.
+Cantina Intel carries advisories from the day their maintainers publish them, before GitHub reviews them, so it warns about packages Dependabot is still silent on. It also carries the packages GitHub lists as malicious: for one of those the answer is to remove it, not to upgrade it.
 
 ## Install
 
@@ -45,7 +45,7 @@ cantina-intel check npm lodash 4.17.20
 cantina-intel check go golang.org/x/net 0.20.0
 ```
 
-Advisories are listed in the order to act on them: exploited first, then the most severe, then the likeliest to be exploited (EPSS). When none affects the version, `check` also says whether any advisory names the package at all: a misspelled name gets the same clean answer, so "no advisory names it at any version" is the cue to check the spelling.
+Advisories are listed in the order to act on them: malicious packages first, then exploited, then the most severe, then the likeliest to be exploited (EPSS). When none affects the version, `check` also says whether any advisory names the package at all: a misspelled name gets the same clean answer, so "no advisory names it at any version" is the cue to check the spelling.
 
 ## Read an advisory or a package
 
@@ -72,7 +72,7 @@ Writes `.github/workflows/cantina-intel-watch.yml`, the workflow Cantina Intel's
 | Option | Meaning |
 | --- | --- |
 | `--json` | Print the server's answer as JSON. Not for `package`. |
-| `--min-severity <level>` | Count only advisories at least this severe: `critical`, `high`, `medium`, `low`. An advisory of unknown severity always counts. |
+| `--min-severity <level>` | Count only advisories at least this severe: `critical`, `high`, `medium`, `low`. An advisory of unknown severity always counts, and so does a malicious package, however it is rated. |
 | `--baseline <file>` | `scan`: leave out the findings this file already holds |
 | `--write-baseline <file>` | `scan`: write today's findings to this file, and exit 0 |
 | `-h`, `--help` | Print the usage |
